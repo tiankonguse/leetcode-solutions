@@ -40,7 +40,7 @@ int InitPrimes() {
 // 时间复杂度 O(pi(sqrt(n)))，pi(x) 为不超过 x 的质数个数，大概复杂度为 O(sqrt(n)/log(sqrt(n)))
 bool IsPrime(long long n) {
   if (n < N) {
-    return !is[n];
+    return is[n];
   }
   for (int i = 0; i < prmCnt; i++) {
     long long p = prm[i];
