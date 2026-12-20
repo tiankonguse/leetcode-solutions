@@ -119,18 +119,11 @@ ll Solver(ll B, ll y, ll T) {
 
   int L = idx - 1, R = idx;  // (L, R) 范围已经走过了，当前位于 idx
   while (true) {
-    MyPrintf("L=%d, R=%d, T=%lld B=%lld idx=%d\n", L, R, T, B, idx);
-    if (R == n + 1) {
-      break;  // 右边魔物全部打败
-    }
+    if (R == n + 1) break;  // 右边魔物全部打败
 
     // 从 idx 走到 R
     T -= X[R] - X[idx];
-    MyPrintf("idx=%d to R=%d, T=%lld\n", idx, R, T);
-    if (T < 0) {
-      MyPrintf("T < 0\n");
-      break;
-    }
+    if (T < 0) break;
 
     idx = R;
     // 朝右走，目前位于 R

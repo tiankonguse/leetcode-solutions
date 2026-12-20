@@ -185,13 +185,10 @@ ll Solver(ll B, ll y, ll T) {
   auto GoRight = [&](const int idx) -> int {
     // 保证 第一个可以打败
     int l = idx, r = n + 1;  // [l, r),
-    MyPrintf("Go Right: B=%lld >= A[R]=%lld l=%d r=%d\n", B, A[idx], l, r);
     while (l < r) {
       int mid = (l + r) / 2;
       auto [minVal, minIdx] = toRightSegTree.QueryMin(idx, mid);
       ll val = minVal - preSum[idx - 1] + B;
-      MyPrintf("R=%d mid=%d minVal=%lld minIdx=%d val=%lld, cost=%lld T=%lld\n", idx, mid, minVal, minIdx, val,
-               X[mid] - X[idx], T);
       if (val < 0 || X[minIdx] - X[idx] > T) {
         r = minIdx;                      // minIdx 不可达
       } else if (X[mid] - X[idx] > T) {  // minIdx 可达，但是 mid 不可到达

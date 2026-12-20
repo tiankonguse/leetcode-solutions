@@ -51,7 +51,7 @@ constexpr ll MOD = 1000000007;
 
 const double pi = acos(-1.0), eps = 1e-7;
 const int inf = 0x3f3f3f3f, ninf = 0xc0c0c0c0, mod = 1000000007;
-const int max3 = 2010, max4 = 20010, max5 = 100010, max6 = 2000010;
+const int max3 = 2010, max4 = 20010, max5 = 500010, max6 = 2000010;
 
 template <class T>
 using min_queue = priority_queue<T, vector<T>, greater<T>>;
@@ -76,105 +76,54 @@ void InitIO(int fileIndex) {  //
 #endif
 }
 
-/*
-线段树：单点更新，区间查询
-特征：不需要延迟标记与PushDown，log(N)的更新时间复杂度
-
-输入数组： vector<int> str; [0, n-1]
-
-SegTree segTree;
-segTree.Init(str); // 内部会对数组进行右移，转化为 [1,n]
-segTree.Build();
-segTree.Update(l, val); // 单点 l 都加上 val, 数据范围 [1,n]
-segTree.QueryMax/QueryMin/QuerySum 区间查询, 数据范围 [1,n]
-*/
-
-// 1.Build(); 2.query(a,b) 3.update(a,b)
-#define lson l, m, rt << 1
-#define rson m + 1, r, rt << 1 | 1
-const int maxn = 1e5 + 10;
-const int kMaxVal = 10e8;
-
-typedef long long ll;
-int maxNM;
-struct SegTree {
-  vector<pair<ll, int>> maxVal;  // 记录最值的位置
-  vector<pair<ll, int>> minVal;  // 记录最值的位置
-  vector<ll> str;
-
-  void Init(vector<ll>& str_) {
-    maxNM = str_.size() + 1;
-    maxVal.resize(maxNM << 2);
-    minVal.resize(maxNM << 2);
-
-    str.clear();
-    // default_val 初始值按需设置，一般是0，也可以按需设置为最大值或者最小值
-    str.resize(maxNM + 1, 0);
-    for (int i = 1; i < str_.size(); i++) {
-      str[i] = str_[i];
-    }
+char readWritebuf[1000];
+inline ll FastRead() {
+  scanf("%s", readWritebuf);
+  ll v = 0;
+  const char* p = readWritebuf;
+  ll sign = 1;
+  if (*p == '-') {
+    sign = -1;
+    p++;
   }
-
-  // 合并函数，按需进行合并
-  void PushUp(int rt, int l, int r) {  //
-    maxVal[rt] = max(maxVal[rt << 1], maxVal[rt << 1 | 1]);
-    minVal[rt] = min(minVal[rt << 1], minVal[rt << 1 | 1]);
+  while (*p) {
+    v = v * 10 + (*p - '0');
+    p++;
   }
-  void Build(int l = 1, int r = maxNM, int rt = 1) {
-    if (l == r) {
-      minVal[rt] = maxVal[rt] = {str[l], l};
-      return;
-    }
-    int m = (l + r) >> 1;
-    Build(lson);
-    Build(rson);
-    PushUp(rt, l, r);
-  }
-  pair<ll, int> QueryMax(int L, int R, int l = 1, int r = maxNM, int rt = 1) {
-    if (L <= l && r <= R) {
-      return maxVal[rt];
-    }
-    int m = (l + r) >> 1;
-    pair<ll, int> ret = {INT64_MIN, 0};
-    if (L <= m) {
-      ret = max(ret, QueryMax(L, R, lson));
-    }
-    if (m < R) {
-      ret = max(ret, QueryMax(L, R, rson));
-    }
-    return ret;
-  }
+  return v * sign;
+}
 
-  pair<ll, int> QueryMin(int L, int R, int l = 1, int r = maxNM, int rt = 1) {
-    if (L <= l && r <= R) {
-      return minVal[rt];
-    }
-    int m = (l + r) >> 1;
-    pair<ll, int> ret = {INT64_MAX, 0};  // 求最小值，初始值设置为最大值
-    if (L <= m) {
-      ret = min(ret, QueryMin(L, R, lson));
-    }
-    if (m < R) {
-      ret = min(ret, QueryMin(L, R, rson));
-    }
-    return ret;
-  }
-};
-
-SegTree toLeftSegTree, toRightSegTree;
-
-vector<ll> A(max5), X(max5);
-vector<ll> preSum(max5), suffixSum(max5);
-vector<ll> preDiff(max5), suffixDiff(max5);
 ll n;
+ll A[max5];
+ll X[max5];
+ll preSum[max5];
+ll stMaxRight[max5];
+ll stMaxLeft[max5];
+
+void InitSparseTable() {
+  for (int i = n; i >= 1; i--) {
+    int r = i + 1;
+    while (r < n + 1 && A[r] <= preSum[r - 1] - preSum[i - 1] + A[i]) {
+      r = stMaxRight[r];
+    }
+    stMaxRight[i] = r;
+  }
+  for (int i = 1; i <= n; i++) {
+    int l = i - 1;
+    while (l > 0 && A[l] <= preSum[i] - preSum[l] + A[i]) {
+      l = stMaxLeft[l];
+    }
+    stMaxLeft[i] = l;
+  }
+}
 
 ll Solver(ll B, ll y, ll T) {
   MyPrintf("Solver(B=%lld, y=%lld, T=%lld)\n", B, y, T);
-  auto it = lower_bound(X.begin() + 1, X.begin() + n + 1, y);
-  if (it == X.end()) {
+  auto it = lower_bound(X + 1, X + n + 1, y);
+  if (it == X + n + 1) {
     return B;  // 右边没有魔物
   }
-  int idx = it - X.begin();
+  int idx = it - X;
   T -= X[idx] - y;
   MyPrintf("Fix To idx=%d, X=%lld T=%lld\n", idx, X[idx], T);
   if (T < 0) {
@@ -184,40 +133,47 @@ ll Solver(ll B, ll y, ll T) {
 
   auto GoRight = [&](const int idx) -> int {
     // 保证 第一个可以打败
-    int l = idx, r = n + 1;  // [l, r),
-    MyPrintf("Go Right: B=%lld >= A[R]=%lld l=%d r=%d\n", B, A[idx], l, r);
-    while (l < r) {
-      int mid = (l + r) / 2;
-      auto [minVal, minIdx] = toRightSegTree.QueryMin(idx, mid);
-      ll val = minVal - preSum[idx - 1] + B;
-      MyPrintf("R=%d mid=%d minVal=%lld minIdx=%d val=%lld, cost=%lld T=%lld\n", idx, mid, minVal, minIdx, val,
-               X[mid] - X[idx], T);
-      if (val < 0 || X[minIdx] - X[idx] > T) {
-        r = minIdx;                      // minIdx 不可达
-      } else if (X[mid] - X[idx] > T) {  // minIdx 可达，但是 mid 不可到达
-        r = mid;
-      } else {
-        l = mid + 1;
+    int l = idx;  // [l, n+1)
+    while (l < n + 1 && B + preSum[l - 1] - preSum[idx - 1] >= A[l] && T >= X[l] - X[idx]) {
+      ll next = stMaxRight[l];
+      if (X[min(next, n)] - X[idx] > T) {
+        // 时间不够，不会再回头了，二分找到有限时间内能到达的最远位置
+        int r = next;  // [l, r)
+        while (l < r) {
+          int mid = (l + r) / 2;
+          if (X[mid] - X[idx] <= T) {
+            l = mid + 1;
+          } else {
+            r = mid;
+          }
+        }
+        break;
       }
+      l = next;
     }
-    return r;  // 可以到达 r - 1
+    return l;
   };
 
   auto GoLeft = [&](const int idx) -> int {
-    int l = 0, r = idx;  // (l, r]
-    while (l < r) {
-      int mid = (l + r + 1) / 2;  // 向上取整
-      auto [minVal, minIdx] = toLeftSegTree.QueryMin(mid, idx);
-      ll val = minVal - suffixSum[idx + 1] + B;
-      if (val < 0 || X[idx] - X[minIdx] > T) {
-        l = minIdx;                      // minIdx 不可达
-      } else if (X[idx] - X[mid] > T) {  // minIdx 可达，但是 mid 不可到达
-        l = mid;
-      } else {
-        r = mid - 1;
+    int r = idx;  // (r, idx]
+    while (r > 0 && B + preSum[idx] - preSum[r] >= A[r] && T >= X[idx] - X[r]) {
+      int pre = stMaxLeft[r];
+      if (X[idx] - X[max(pre, 1)] > T) {
+        // 时间不够，不会再回头了，二分找到有限时间内能到达的最远位置
+        int l = pre;  // (l, r]
+        while (l < r) {
+          int mid = (l + r + 1) / 2;  // 向上取整
+          if (X[idx] - X[mid] <= T) {
+            r = mid - 1;
+          } else {
+            l = mid;
+          }
+        }
+        break;
       }
+      r = pre;
     }
-    return l;
+    return r;
   };
 
   int L = idx - 1, R = idx;  // (L, R) 范围已经走过了，当前位于 idx
@@ -276,7 +232,7 @@ ll Solver(ll B, ll y, ll T) {
       leftMove = true;
       int l = GoLeft(L);
       // 可以到达 l + 1
-      B += suffixSum[l + 1] - suffixSum[L + 1];
+      B += preSum[L] - preSum[l];  // [l + 1, L]
       T -= X[L] - X[l + 1];
       if (l == 0) {
         break;  // 左边魔物全部打败
@@ -297,44 +253,33 @@ ll Solver(ll B, ll y, ll T) {
   }
   return B;
 }
+
 void Solver() {  //
   ll c, t;
-  scanf("%lld%lld", &c, &t);
+  c = FastRead();
+  t = FastRead();
   while (t--) {
     ll q;
-    scanf("%lld%lld", &n, &q);
-    A.resize(n + 1);
-    X.resize(n + 1);
-    preSum.resize(n + 2);
+    n = FastRead();
+    q = FastRead();
     preSum[0] = 0;
-    preDiff.resize(n + 2);
-    preDiff[0] = 0;
     for (int i = 1; i <= n; i++) {
-      scanf("%lld", &A[i]);
+      A[i] = FastRead();
       preSum[i] = preSum[i - 1] + A[i];
-      preDiff[i] = preSum[i - 1] - A[i];
     }
-    toRightSegTree.Init(preDiff);
-    toRightSegTree.Build();
-
-    suffixSum.resize(n + 2);
-    suffixSum[n + 1] = 0;
-    suffixDiff.resize(n + 2);
-    suffixDiff[n + 1] = 0;
-    for (int i = n; i >= 1; i--) {
-      suffixSum[i] = suffixSum[i + 1] + A[i];
-      suffixDiff[i] = suffixSum[i + 1] - A[i];
-    }
-    toLeftSegTree.Init(suffixDiff);
-    toLeftSegTree.Build();
 
     for (int i = 1; i <= n; i++) {
-      scanf("%lld", &X[i]);
+      X[i] = FastRead();
     }
+    InitSparseTable();
+
     for (int i = 0; i < q; i++) {
       ll b, y, r;
-      scanf("%lld%lld%lld", &b, &y, &r);
-      printf("%lld%c", Solver(b, y, r), i == q - 1 ? '\n' : ' ');
+      b = FastRead();
+      y = FastRead();
+      r = FastRead();
+      ll ans = Solver(b, y, r);
+      printf("%lld%c", ans, i == q - 1 ? '\n' : ' ');
     }
   }
 }
