@@ -13,6 +13,7 @@ int debug = 1;
   } while (0)
 
 typedef long long ll;
+const int maxK = 1e5 + 10;
 class Solution {
   vector<int> nums;
   int n;
@@ -82,6 +83,7 @@ class Solution {
         MyPrintf("leftMul[%d] add mul=%lld, pos=%d\n", i, j, leftSta[r].second);
         preR = r;
       }
+      leftMul[i].push_back({maxK, minPos});
     }
 
     rightMul.resize(n);
@@ -91,7 +93,7 @@ class Solution {
         rightSta.pop_back();
       }
       rightSta.push_back({nums[i], i});
-      const int minPos = rightMin[i];
+      const int maxPos = rightMin[i];
       int preR = rightSta.size();
       // 在 [0, preR)  区间内找下个倍数
       for (ll j = 1;; j++) {
@@ -99,14 +101,14 @@ class Solution {
         int l = 0, r = preR;  // [l, r), 在递减序列中找到第一个大于等于target的值
         while (l < r) {
           int mid = (l + r) / 2;
-          if (rightSta[mid].second >= minPos || rightSta[mid].first >= target) {
+          if (rightSta[mid].second >= maxPos || rightSta[mid].first >= target) {
             l = mid + 1;
           } else {
             r = mid;
           }
         }
         r--;
-        if (r < 0 || rightSta[r].second >= minPos) {
+        if (r < 0 || rightSta[r].second >= maxPos) {
           // 不存在大于等于 target 的值
           break;
         }
@@ -115,6 +117,7 @@ class Solution {
         MyPrintf("rightMul[%d] add mul=%lld, pos=%d\n", i, j, rightSta[r].second);
         preR = r;
       }
+      rightMul[i].push_back({maxK, maxPos});
     }
   }
 
@@ -127,49 +130,46 @@ class Solution {
 
     ll ans = 0;
     for (int i = 0; i < n; i++) {
-      const int L = leftMin[i];
-      const int R = rightMin[i];
-      MyPrintf("cal i=%d, L=%d, R=%d\n", i, L, R);
       ll lm = 0, rm = 0;
-      while (lm < leftMul[i].size() || rm < rightMul[i].size()) {
-        if (lm == leftMul[i].size() || (rm < rightMul[i].size() && leftMul[i][lm].first > rightMul[i][rm].first)) {
+      // 左右都加了一个无限大倍数的桩
+      while (lm + 1 < leftMul[i].size() || rm + 1 < rightMul[i].size()) {
+        if (leftMul[i][lm].first > rightMul[i][rm].first) {
           MyPrintf("right mul\n");
           // 左边随便选 (L, i]，右边选 [rightMul[i][rm].second, rightMul[i][rm+1].second)
           ll mul = rightMul[i][rm].first;
           ll LR = i;
-          ll LL = lm == leftMul[i].size() ? L : leftMul[i][lm].second;
-          ll RR = rm + 1 == rightMul[i].size() ? R : rightMul[i][rm + 1].second;
+          ll LL = leftMul[i][lm].second;
+          ll RR = rightMul[i][rm + 1].second;
           ll RL = rightMul[i][rm].second;
           ll cnt = (LR - LL) * (RR - RL);
           MyPrintf("right mul=%lld, (%lld, %lld], [%lld, %lld), cnt[%lld]* mul[%lld] = %lld\n", mul, LL, LR, RL, RR,
                    cnt, mul, mul * cnt);
           ans += cnt * mul;
           rm++;
-        } else if (rm == rightMul[i].size() ||
-                   (lm < leftMul[i].size() && leftMul[i][lm].first < rightMul[i][rm].first)) {
+        } else if (leftMul[i][lm].first < rightMul[i][rm].first) {
           MyPrintf("left mul\n");
           // 右边随便选 [i, R)，左边选 [leftMul[i][lm].second, leftMul[i][lm+1].second)
           ll mul = leftMul[i][lm].first;
           ll RL = i;
-          ll RR = rm == rightMul[i].size() ? R : rightMul[i][rm].second;
+          ll RR = rightMul[i][rm].second;
           ll LR = leftMul[i][lm].second;
-          ll LL = lm + 1 == leftMul[i].size() ? L : leftMul[i][lm + 1].second;
+          ll LL = leftMul[i][lm + 1].second;
           ll cnt = (RR - RL) * (LR - LL);
           MyPrintf("left mul=%lld, [%lld, %lld), (%lld, %lld] cnt[%lld]* mul[%lld] = %lld\n", mul, LL, LR, RL, RR, cnt,
                    mul, mul * cnt);
-           ans += cnt * mul;
+          ans += cnt * mul;
           lm++;
         } else {  // 左右相等
           MyPrintf("both mul\n");
           ll mul = leftMul[i][lm].first;
           ll LR = leftMul[i][lm].second;
-          ll LL = lm + 1 == leftMul[i].size() ? L : leftMul[i][lm + 1].second;
+          ll LL = leftMul[i][lm + 1].second;
           ll RL = rightMul[i][rm].second;
-          ll RR = rm + 1 == rightMul[i].size() ? R : rightMul[i][rm + 1].second;
+          ll RR = rightMul[i][rm + 1].second;
           ll cnt = (i - LL) * (RR - i) - (RL - i) * (i - LR);  // 至少选一个
           MyPrintf("left=right mul=%lld, (%lld, %lld], [%lld, %lld) cnt[%lld]* mul[%lld] = %lld\n", mul, LL, LR, RL, RR,
                    cnt, mul, mul * cnt);
-           ans += cnt * mul;
+          ans += cnt * mul;
           lm++;
           rm++;
         }
