@@ -192,7 +192,7 @@ class Solution {
         countSubarrays(i - 1);
         i--;
       }
-      ans[q] = segTree.QuerySum(l + 1, r + 1);
+      ans[q] = segTree.QuerySum(1, r + 1);
     }
     return ans;
   }

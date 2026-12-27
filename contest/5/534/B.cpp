@@ -27,7 +27,6 @@ class Solution {
     ll ans = 0;
     for (int i = 0; i < n; i++) {
       int p = s[i] - 'a';
-      MyPrintf("i=%d c=%c firstPos[%d]=%lld\n", i, s[i], p, firstPos[p]);
       ans += abs(firstPos[p] - i);
       firstPos[p] = nextPos[firstPos[p]];
     }
